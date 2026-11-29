@@ -52,6 +52,27 @@ function mountNavTools() {
 }
 mountNavTools(); updateCardPrices();
 
+window.toggleWishlistItem = async function(pkg) {
+  if (!afToken || !afUser) {
+    openAuthModal("login");
+    return null;
+  }
+  try {
+    const res = await fetch(window.AF_API + "/auth/wishlist/toggle", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + afToken },
+      body: JSON.stringify(pkg)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || "Could not update wishlist");
+    if (window.aurumToast) window.aurumToast(data.saved ? "✦ Saved to your Traveller Vault" : "Removed from saved journeys");
+    return data;
+  } catch (e) {
+    alert("Wishlist error: " + e.message);
+    return null;
+  }
+};
+
 window.openBookingModal = function(pkg) {
   const gbp = pkg.priceGBP || parseInt(String(pkg.price||4200).replace(/[^0-9]/g,""),10) || 4200;
   const dt = new Date(Date.now() + 30*864e5).toISOString().slice(0,10);
@@ -134,12 +155,39 @@ window.openAuthModal = function(mode="login") {
 };
 
 window.openAccountModal = async function() {
-  openModal(`<div class="af-eyebrow">Member Dossier</div><h2 class="af-h2">My Journeys · ${afUser.name}</h2><div id="af-bk-list" style="color:var(--slate-light);font-size:.85rem">Loading your confirmed expeditions…</div><br><button class="af-btn-ghost" id="af-out">Sign Out</button>`);
+  openModal(`<div class="af-eyebrow">Member Dossier</div><h2 class="af-h2">My Journeys · ${afUser.name}</h2>
+    <div style="font-size:.65rem;letter-spacing:.15em;text-transform:uppercase;color:var(--gold);margin:14px 0 8px">Confirmed Expeditions</div>
+    <div id="af-bk-list" style="color:var(--slate-light);font-size:.85rem">Loading your confirmed expeditions…</div>
+    <div style="font-size:.65rem;letter-spacing:.15em;text-transform:uppercase;color:var(--gold);margin:18px 0 8px">Saved Itineraries</div>
+    <div id="af-wish-list" style="color:var(--slate-light);font-size:.85rem">Loading saved itineraries…</div>
+    <br><button class="af-btn-ghost" id="af-out">Sign Out</button>`);
   document.getElementById("af-out").onclick = () => { afToken=""; afUser=null; localStorage.removeItem("af_token"); localStorage.removeItem("af_user"); document.getElementById("af-acct-btn").textContent="Sign In"; closeModal(); };
   try {
-    const res = await fetch(window.AF_API + "/bookings/my-bookings", { headers:{ Authorization:"Bearer "+afToken } });
-    const list = await res.json();
-    document.getElementById("af-bk-list").innerHTML = !list.length ? "<p>No bookings yet. Explore our expeditions to reserve your first journey.</p>" : list.map(b => `<div class="af-summary"><div><strong style="color:var(--white)">${b.packageTitle}</strong><div style="font-size:.75rem;color:var(--slate)">Ref: ${b.bookingRef} · Date: ${b.travelDate} · ${b.guests} Guests</div></div><div style="text-align:right"><div style="color:var(--gold-light)">${b.currency} ${Number(b.totalAmount).toLocaleString()}</div><div style="font-size:.65rem;text-transform:uppercase;color:var(--gold)">${b.paymentStatus}</div></div></div>`).join("");
+    const [bkRes, wlRes] = await Promise.all([
+      fetch(window.AF_API + "/bookings/my-bookings", { headers:{ Authorization:"Bearer "+afToken } }),
+      fetch(window.AF_API + "/auth/wishlist", { headers:{ Authorization:"Bearer "+afToken } })
+    ]);
+    const list = await bkRes.json();
+    const saved = wlRes.ok ? await wlRes.json() : [];
+
+    document.getElementById("af-bk-list").innerHTML = !list.length
+      ? "<p>No bookings yet. Explore our expeditions to reserve your first journey.</p>"
+      : list.map(b => `<div class="af-summary"><div><strong style="color:var(--white)">${b.packageTitle}</strong><div style="font-size:.75rem;color:var(--slate)">Ref: ${b.bookingRef} · Date: ${b.travelDate} · ${b.guests} Guests</div></div><div style="text-align:right"><div style="color:var(--gold-light)">${b.currency} ${Number(b.totalAmount).toLocaleString()}</div><div style="font-size:.65rem;text-transform:uppercase;color:var(--gold)">${b.paymentStatus}</div></div></div>`).join("");
+
+    const wishEl = document.getElementById("af-wish-list");
+    wishEl.innerHTML = !saved.length
+      ? "<p>No saved itineraries yet. Click <strong>♡ Save</strong> in the AI Concierge to bookmark bespoke plans.</p>"
+      : saved.map((item, idx) => `<div class="af-summary"><div><strong style="color:var(--white)">${item.title}</strong><div style="font-size:.75rem;color:var(--slate)">${item.location || "Bespoke"} · From ${item.price || "£4,500"}</div></div><div style="display:flex;gap:8px;align-items:center"><button type="button" class="af-pill af-wl-book" data-idx="${idx}">Book</button><button type="button" class="af-pill af-wl-del" data-idx="${idx}">✕</button></div></div>`).join("");
+
+    wishEl.querySelectorAll(".af-wl-book").forEach(btn => {
+      btn.onclick = () => window.openBookingModal(saved[Number(btn.dataset.idx)]);
+    });
+    wishEl.querySelectorAll(".af-wl-del").forEach(btn => {
+      btn.onclick = async () => {
+        await window.toggleWishlistItem(saved[Number(btn.dataset.idx)]);
+        openAccountModal();
+      };
+    });
   } catch(e) { document.getElementById("af-bk-list").textContent = "Could not reach API server."; }
 };
 

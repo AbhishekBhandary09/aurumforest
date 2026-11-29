@@ -109,6 +109,19 @@ Keep the tone refined, evocative, world-class. Suggest only premium experiences.
       });
     }
 
+    const saveBtn = d.querySelector(".af-itin-save-btn");
+    if(saveBtn){
+      saveBtn.addEventListener("click", async () => {
+        const pkg = JSON.parse(decodeURIComponent(saveBtn.getAttribute("data-itin")));
+        if(window.toggleWishlistItem){
+          const res = await window.toggleWishlistItem(pkg);
+          if(res && typeof res.saved === "boolean"){
+            saveBtn.textContent = res.saved ? "✦ Saved" : "♡ Save";
+          }
+        }
+      });
+    }
+
     msgs.scrollTop=msgs.scrollHeight;
   }
 
@@ -145,12 +158,18 @@ Keep the tone refined, evocative, world-class. Suggest only premium experiences.
         aiItinerary: d
       }));
 
-      card+=`<button type="button" class="af-itin-book-btn" data-itin="${encodedPayload}"
-        style="margin-top:12px;background:var(--gold);border:none;padding:8px 18px;color:var(--forest);
-               font-size:.65rem;letter-spacing:.12em;text-transform:uppercase;font-family:'DM Sans',sans-serif;
-               font-weight:500;cursor:pointer;transition:background .2s"
-        onmouseover="this.style.background='var(--gold-light)'"
-        onmouseout="this.style.background='var(--gold)'">✦ Book This Journey</button>`;
+      card+=`<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="af-itin-book-btn" data-itin="${encodedPayload}"
+          style="background:var(--gold);border:none;padding:8px 16px;color:var(--forest);
+                 font-size:.65rem;letter-spacing:.12em;text-transform:uppercase;font-family:'DM Sans',sans-serif;
+                 font-weight:500;cursor:pointer;transition:background .2s"
+          onmouseover="this.style.background='var(--gold-light)'"
+          onmouseout="this.style.background='var(--gold)'">✦ Book This Journey</button>
+        <button type="button" class="af-itin-save-btn" data-itin="${encodedPayload}"
+          style="background:transparent;border:1px solid rgba(201,168,76,.45);padding:8px 14px;color:var(--gold-light);
+                 font-size:.65rem;letter-spacing:.12em;text-transform:uppercase;font-family:'DM Sans',sans-serif;
+                 font-weight:500;cursor:pointer;transition:border-color .2s">♡ Save</button>
+      </div>`;
       card+="</div>";
     } catch(e){
       card=`<p style="color:var(--slate-light);font-size:.85rem;line-height:1.7">${text.replace(/\n/g,"<br>")}</p>`;
