@@ -55,6 +55,14 @@ mountNavTools(); updateCardPrices();
 window.openBookingModal = function(pkg) {
   const gbp = pkg.priceGBP || parseInt(String(pkg.price||4200).replace(/[^0-9]/g,""),10) || 4200;
   const dt = new Date(Date.now() + 30*864e5).toISOString().slice(0,10);
+
+  let defaultReq = "";
+  if (pkg.aiItinerary) {
+    const itin = pkg.aiItinerary;
+    const daySummary = (itin.days || []).map(d => `Day ${d.day}: ${d.title}`).join(" | ");
+    defaultReq = `AI Plan (${itin.duration || "Custom"})${itin.accommodation ? " | Stay: " + itin.accommodation : ""}${daySummary ? " | " + daySummary : ""}`;
+  }
+
   openModal(`<div class="af-eyebrow">${pkg.location||"Bespoke Expedition"}</div><h2 class="af-h2">${pkg.title}</h2>
     <p style="color:var(--slate-light);font-size:.85rem;line-height:1.6">${pkg.summary||"Private luxury itinerary with dedicated concierge, transfers, and curated stays."}</p>
     <div class="af-grid2">
@@ -63,7 +71,7 @@ window.openBookingModal = function(pkg) {
       <div class="af-field"><label>Phone / WhatsApp</label><input class="af-inp" id="bk-phone" value="${afUser?.phone||""}" placeholder="+91 98765 43210"/></div>
       <div class="af-field"><label>Departure Date</label><input class="af-inp" id="bk-date" type="date" value="${dt}"/></div>
       <div class="af-field"><label>Guests</label><input class="af-inp" id="bk-guests" type="number" min="1" max="12" value="2"/></div>
-      <div class="af-field"><label>Special Requests</label><input class="af-inp" id="bk-req" placeholder="Dietary, private transfer, celebrations…"/></div>
+      <div class="af-field"><label>Special Requests</label><input class="af-inp" id="bk-req" value="${defaultReq.replace(/"/g, "&quot;")}" placeholder="Dietary, private transfer, celebrations…"/></div>
     </div>
     <div class="af-summary"><div><div style="font-size:.65rem;letter-spacing:.15em;text-transform:uppercase;color:var(--slate)">Total Expedition Investment</div><div style="font-size:.75rem;color:var(--slate-light)" id="bk-break">2 guests × ${fmtPrice(gbp)}</div></div><div style="font-family:\x27Cormorant Garamond\x27,serif;font-size:1.8rem;color:var(--gold-light)" id="bk-tot">${fmtPrice(gbp*2)}</div></div>
     <button class="af-btn" id="bk-pay">Proceed to Secure Payment (${curCurr})</button>`);
