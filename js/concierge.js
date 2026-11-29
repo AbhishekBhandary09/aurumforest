@@ -98,7 +98,18 @@ Keep the tone refined, evocative, world-class. Suggest only premium experiences.
     d.innerHTML = role==="user"
       ? `<span style="font-size:.85rem">${html}</span>`
       : html;
-    msgs.appendChild(d); msgs.scrollTop=msgs.scrollHeight;
+    msgs.appendChild(d);
+
+    const bookBtn = d.querySelector(".af-itin-book-btn");
+    if(bookBtn){
+      bookBtn.addEventListener("click", () => {
+        const pkg = JSON.parse(decodeURIComponent(bookBtn.getAttribute("data-itin")));
+        if(open) toggle();
+        if(window.openBookingModal) window.openBookingModal(pkg);
+      });
+    }
+
+    msgs.scrollTop=msgs.scrollHeight;
   }
 
   function showTyping(){
@@ -134,12 +145,7 @@ Keep the tone refined, evocative, world-class. Suggest only premium experiences.
         aiItinerary: d
       }));
 
-      card+=`<button data-itin="${encodedPayload}"
-        onclick="(function(btn){
-          const pkg = JSON.parse(decodeURIComponent(btn.getAttribute('data-itin')));
-          if(open) toggle();
-          if(window.openBookingModal) window.openBookingModal(pkg);
-        })(this)"
+      card+=`<button type="button" class="af-itin-book-btn" data-itin="${encodedPayload}"
         style="margin-top:12px;background:var(--gold);border:none;padding:8px 18px;color:var(--forest);
                font-size:.65rem;letter-spacing:.12em;text-transform:uppercase;font-family:'DM Sans',sans-serif;
                font-weight:500;cursor:pointer;transition:background .2s"
